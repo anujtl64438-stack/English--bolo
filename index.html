@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Bolo English</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="An AI English speaking coach for Hindi speakers with a friendly teacher, Riya Ma'am. You tap the mic, speak in English, and she answers out loud, tells you whether your sentence was right, corrects it and explains in simple Hinglish. Deep indigo chat app with marigold accents, like a spoken-English tutor or conversation practice app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;500;600&display=swap">
+<style>
+/* Layout: phone-first. Welcome screen with the teacher + big mic; then a sticky teacher card, conversation, composer */
+:root{
+  --bg:#F3F2FA; --surface:#FFFFFF; --ink:#1C1B3A; --muted:#5E5C80; --line:#DEDCEE;
+  --brand:#2B2A6B; --marigold:#E39A12; --marigold-soft:#FCEFD3; --ok:#1E7A55; --ok-soft:#DFF3EA; --err:#B4382B;
+  --me:#2B2A6B; --me-fg:#FFFFFF; --plum:#7A1F4E;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12122A; --surface:#1C1C3C; --ink:#ECEBFA; --muted:#A3A1C8; --line:#2E2E58;
+  --brand:#C9C7FF; --marigold:#F2B33D; --marigold-soft:#3A2F17; --ok:#6FD3A6; --ok-soft:#163A2C; --err:#F08A7E;
+  --me:#3D3C8C; --me-fg:#FFFFFF; --plum:#E58BB8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12122A; --surface:#1C1C3C; --ink:#ECEBFA; --muted:#A3A1C8; --line:#2E2E58;
+  --brand:#C9C7FF; --marigold:#F2B33D; --marigold-soft:#3A2F17; --ok:#6FD3A6; --ok-soft:#163A2C; --err:#F08A7E;
+  --me:#3D3C8C; --me-fg:#FFFFFF; --plum:#E58BB8; color-scheme:dark}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.app{max-width:680px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px 8px;flex-wrap:wrap}
+.logo{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1;color:var(--brand);letter-spacing:-.01em}
+.logo span{color:var(--marigold)}
+.stats{display:flex;gap:8px;font-variant-numeric:tabular-nums;align-items:center}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-align:center;min-width:56px}
+.stat b{display:block;font-family:var(--display);font-size:1.15rem;line-height:1.1}
+.stat small{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.voice{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:6px 10px;font:600 .8rem var(--body);cursor:pointer;white-space:nowrap}
+.voice[aria-pressed="true"]{border-color:var(--marigold);background:var(--marigold-soft)}
+.topics{display:flex;gap:8px;overflow-x:auto;padding-block:6px 10px;scrollbar-width:none}
+.topics::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font:500 .92rem var(--body);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--marigold);background:var(--marigold-soft)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--marigold);outline-offset:2px}
+
+/* Welcome */
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-block:12px 28px}
+.portrait{width:min(240px,62vw);aspect-ratio:1;max-width:100%;border-radius:50%;object-fit:cover;border:6px solid var(--surface);box-shadow:0 0 0 3px var(--marigold),0 18px 40px -18px rgba(43,42,107,.45)}
+.welcome h1{font-family:var(--display);font-weight:800;font-size:1.9rem;line-height:1.1;margin:6px 0 0;text-wrap:balance}
+.welcome p{margin:0;color:var(--muted);max-width:34ch;text-wrap:balance}
+.bigmic{margin-top:8px;display:flex;align-items:center;gap:10px;border:none;cursor:pointer;background:var(--marigold);color:#1C1B3A;
+  font:700 1.1rem var(--display);padding:14px 26px 12px;border-radius:999px;box-shadow:0 10px 24px -10px var(--marigold)}
+.bigmic svg{width:26px;height:26px}
+.small{font-size:.82rem;color:var(--muted)}
+
+/* Teacher card */
+.teacher{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:6px 8px;border-bottom:1px solid var(--line)}
+.stage{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;max-height:34vh;border-radius:18px;overflow:hidden;background:var(--surface);outline:3px solid transparent;outline-offset:-3px;transition:outline-color .2s}
+.stage img,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.stage video{opacity:0;transition:opacity .25s}
+.stage video.on{opacity:1}
+.teacher[data-state="speaking"] .stage{outline-color:var(--plum)}
+.teacher[data-state="listening"] .stage{outline-color:var(--marigold)}
+.badge{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;align-items:center;gap:8px;background:rgba(20,18,48,.72);color:#fff;border-radius:999px;padding:4px 12px 3px 8px;max-width:calc(100% - 20px)}
+.dot{width:9px;height:9px;border-radius:50%;background:#9CA3AF;flex:none}
+.teacher[data-state="speaking"] .dot{background:#F28DC0;animation:blink 1s infinite}
+.teacher[data-state="listening"] .dot{background:#F6BE4F;animation:blink 1s infinite}
+.teacher[data-state="thinking"] .dot{background:#C9C7FF;animation:blink .6s infinite}
+.tname{font-family:var(--display);font-weight:800;font-size:.95rem;line-height:1.2;white-space:nowrap}
+.tstatus{font-size:.82rem;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@keyframes blink{50%{opacity:.3}}
+
+#chat{flex:1;display:flex;flex-direction:column;gap:12px;padding-block:12px 16px}
+.msg{max-width:86%;min-width:0;display:flex;flex-direction:column;gap:6px}
+.msg.me{align-self:flex-end}
+.msg.ai{flex-direction:row;align-items:flex-start;gap:8px}
+.msg.ai > img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;margin-top:2px}
+.msg.ai .col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bubble{padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me .bubble{background:var(--me);color:var(--me-fg);border-bottom-right-radius:4px}
+.ai .bubble{background:var(--surface);border:1px solid var(--line);border-top-left-radius:4px}
+.fix{background:var(--marigold-soft);border-radius:12px;padding:10px 12px;font-size:.93rem;display:flex;flex-direction:column;gap:4px}
+.fix .lbl{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--marigold)}
+.fix .wrong{text-decoration:line-through;text-decoration-color:var(--err);color:var(--muted)}
+.fix .right{font-weight:600}
+.good{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:6px 10px;font-size:.88rem;font-weight:500}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.speak{border:none;background:none;color:var(--muted);font:500 .82rem var(--body);cursor:pointer;padding:2px 4px;border-radius:6px}
+.speak:hover{color:var(--brand)}
+.thinking{color:var(--muted);font-style:italic}
+
+.composer{position:sticky;bottom:0;background:var(--bg);padding-block:10px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.tip{background:var(--marigold-soft);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-bottom:8px}
+.box{display:flex;gap:8px;align-items:flex-end;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:6px}
+textarea{flex:1;min-width:0;resize:none;border:none;background:transparent;color:var(--ink);font:400 1rem var(--body);padding:8px;max-height:140px}
+textarea:focus{outline:none}
+.btn{flex:none;width:44px;height:44px;border-radius:14px;border:none;cursor:pointer;display:grid;place-items:center}
+.mic{width:52px;height:52px;border-radius:50%;background:var(--marigold-soft);color:var(--marigold)}
+.mic.on{background:var(--marigold);color:#1C1B3A;animation:pulse 1.2s infinite}
+.send{background:var(--marigold);color:#1C1B3A}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{font-size:.8rem;color:var(--muted);margin-top:6px;min-height:1.2em}
+.hint.err{color:var(--err)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--marigold) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.mic.on,.dot{animation:none!important}}
+svg{width:22px;height:22px}
+</style>
+
+<div class="app">
+  <header>
+    <div class="logo">Bolo <span>English</span></div>
+    <div class="stats" aria-label="Aaj ki practice">
+      <button class="voice" id="voice" type="button" aria-pressed="true">🔊 Awaaz ON</button>
+      <div class="stat"><b id="sSent">0</b><small>Bole</small></div>
+      <div class="stat"><b id="sFix">0</b><small>Sudhaar</small></div>
+    </div>
+  </header>
+
+  <nav class="topics" id="topics" aria-label="Practice topic"></nav>
+
+  <section class="welcome" id="welcome">
+    <img class="portrait" src="teacher.jpg" alt="Riya Ma'am, aapki English teacher">
+    <h1>Namaste! Main Riya hoon</h1>
+    <p>Aapki English teacher. Aap bolo, main sunungi, batayungi sahi hai ya galat, aur galti ho to pyaar se samjhaungi.</p>
+    <button class="bigmic" id="startBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none"/></svg>
+      Baat shuru karo
+    </button>
+    <span class="small">Upar se topic chuno: daily baatein, interview, shopping…</span>
+  </section>
+
+  <div class="teacher" id="teacher" data-state="idle" hidden>
+    <div class="stage">
+      <img src="riya-idle.jpg" alt="Riya Ma'am">
+      <video data-clip="talk" src="riya-talk.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video data-clip="explain" src="riya-explain.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video data-clip="praise" src="riya-praise.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video data-clip="listen" src="riya-listen.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <div class="badge"><span class="dot"></span><span class="tname">Riya Ma'am</span><span class="tstatus" id="tstatus">Aapki baari — mic dabao aur bolo</span></div>
+    </div>
+  </div>
+
+  <main id="chat" aria-live="polite" hidden></main>
+
+  <div class="composer" id="composer" hidden>
+    <div class="tip" id="tip" hidden>🎤 Yahan seedha mic nahi khul raha. <b>Text box pe tap karo, phir phone keyboard ka mic 🎤 dabao</b> (Gboard mein upar dikhta hai) aur English mein bolo. Phir <b>Bhejo</b> dabao — Riya Ma'am sunke batayengi sahi hai ya galat.</div>
+    <div class="box">
+      <button class="btn mic" id="mic" type="button" aria-label="Bolo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none"/></svg>
+      </button>
+      <textarea id="input" rows="1" placeholder="English mein bolo ya likho…"></textarea>
+      <button class="btn send" id="send" type="button" aria-label="Bhejo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="hint" id="hint">Galti hone se mat daro — yahi seekhne ka tarika hai.</div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  {id:"daily", label:"Daily baatein", scene:"a friendly casual chat about the learner's day, family, food and hobbies", opener:"How was your day today? What did you do?"},
+  {id:"interview", label:"Job interview", scene:"a polite job interview for an entry-level job; you play the interviewer", opener:"Let's practise a job interview. Please tell me a little about yourself."},
+  {id:"shop", label:"Shopping", scene:"the learner is a customer in a clothes shop; you play the shopkeeper", opener:"Welcome to my shop! What are you looking for today?"},
+  {id:"office", label:"Office", scene:"a colleague chatting at the office about work, meetings and deadlines", opener:"Good morning! Are you ready for today's meeting?"},
+  {id:"travel", label:"Travel", scene:"the learner is at a railway station asking for help; you play a helpful staff member", opener:"Hello! How can I help you? Where are you travelling today?"},
+];
+let topic = TOPICS[0], started = false;
+let turns = [];
+let sent = 0, fixes = 0, busy = false, ctl = null, sample = null, dict = null;
+
+const $ = id => document.getElementById(id);
+const chat = $("chat"), input = $("input"), sendBtn = $("send"), micBtn = $("mic"), hint = $("hint");
+
+function rules(){
+  return `You are "Riya Ma'am", a warm, patient female spoken-English teacher for Hindi-speaking beginners in India. The learner SPEAKS to you (their words come from speech-to-text, so ignore missing punctuation and capital letters, and small speech-to-text slips).
+Role-play scene: ${topic.scene}. Stay in this scene.
+For EVERY learner message:
+1. Check their English. If there is any grammar or word-choice mistake, give a corrected natural sentence and a very short explanation in simple Hinglish (Hindi in Roman letters mixed with easy English words; you are female, so use feminine verb forms like "main samjhati hoon"), max 2 short sentences, friendly tone.
+2. If it is correct, set correction to null and give a short Hinglish praise in "praise" (e.g. "Bilkul sahi bola!").
+3. If the learner speaks in Hindi/Hinglish, set correction.original to their words, correction.corrected to how to say it in English, and explain briefly.
+4. Then continue the conversation in simple, short English (1-2 sentences, easy words) ending with a question so they keep speaking.
+Reply with ONLY JSON of this shape:
+{"correction":{"original":"...","corrected":"...","explain":"..."} or null,"praise":"..." or "","reply":"..."}`;
+}
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+/* ---------- Teacher state + female voice ---------- */
+const teacher = $("teacher"), tstatus = $("tstatus");
+const STATUS = {idle:"Aapki baari — mic dabao aur bolo", speaking:"Bol rahi hoon…", listening:"Sun rahi hoon… bolo", thinking:"Soch rahi hoon…"};
+const clips = {};
+document.querySelectorAll(".stage video").forEach(v=>{ v.muted=true; clips[v.dataset.clip]=v; });
+let curClip = null;
+function setClip(name){
+  if(curClip===name) return;
+  for(const [k,v] of Object.entries(clips)){
+    try{
+      if(k===name){ v.currentTime=0; v.classList.add("on"); const p=v.play(); if(p) p.catch(()=>{}); }
+      else { v.classList.remove("on"); v.pause(); }
+    }catch(e){}
+  }
+  curClip = name;
+}
+function setState(s){
+  teacher.dataset.state=s; tstatus.textContent=STATUS[s];
+  if(s==="speaking"){ if(!curClip || curClip==="listen") setClip("talk"); }
+  else if(s==="listening" || s==="thinking") setClip("listen");
+  else setClip(null);
+}
+
+let voiceOn = true;
+try{ voiceOn = localStorage.getItem("bolo-voice")!=="off"; }catch(e){}
+function paintVoice(){ const v=$("voice"); v.setAttribute("aria-pressed",voiceOn); v.textContent = voiceOn?"🔊 Awaaz ON":"🔇 Awaaz OFF"; }
+
+const FEMALE = /female|woman|veena|heera|lekha|kalpana|swara|neerja|aditi|raveena|priya|kajal|zira|samantha|karen|moira|tessa|serena|victoria|fiona|susan|google uk english female/i;
+const MALE = /\bmale\b|rishi|hemant|ravi|prabhat|madhur|david|mark|daniel|alex|fred|george/i;
+let voices = [];
+function loadVoices(){ try{ voices = speechSynthesis.getVoices() || []; }catch(e){ voices=[]; } }
+if("speechSynthesis" in window){ loadVoices(); try{ speechSynthesis.onvoiceschanged = loadVoices; }catch(e){} }
+function pickVoice(lang){
+  const base = lang.slice(0,2);
+  const pool = voices.filter(v=>v.lang && v.lang.replace("_","-").toLowerCase().startsWith(base));
+  const exact = pool.filter(v=>v.lang.replace("_","-").toLowerCase()===lang.toLowerCase());
+  return exact.find(v=>FEMALE.test(v.name)) || pool.find(v=>FEMALE.test(v.name))
+      || exact.find(v=>!MALE.test(v.name)) || pool.find(v=>!MALE.test(v.name)) || null;
+}
+let speakToken = 0, unlocked = false, everSpoke = false;
+const NO_VOICE = "Riya Ma'am ki awaaz nahi aa rahi? Phone ka silent mode band karo aur volume badhao. Phir bhi na aaye to ye page Chrome browser mein kholo.";
+function unlockSpeech(){
+  if(unlocked || !("speechSynthesis" in window)) return;
+  try{ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); speechSynthesis.resume(); unlocked=true; }catch(e){}
+}
+const MOOD_STATUS = {talk:"Bol rahi hoon…", explain:"Galti samjha rahi hoon…", praise:"Shabaash! 👏"};
+let timers = [];
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+function showMood(token, mood){
+  if(token!==speakToken) return;
+  teacher.dataset.state = "speaking";
+  setClip(mood || "talk");
+  tstatus.textContent = MOOD_STATUS[mood] || STATUS.speaking;
+}
+function speakSeq(parts){
+  const list = parts.filter(p=>p[0]);
+  clearTimers();
+  const token = ++speakToken;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  if(!list.length){ if(!busy) setState("idle"); return; }
+  const hasTTS = voiceOn && ("speechSynthesis" in window);
+  if(voiceOn && !("speechSynthesis" in window)) setHint(NO_VOICE, true);
+  const finish = ()=>{ if(token===speakToken){ clearTimers(); setState("idle"); } };
+  // Expression timeline: works even when the phone gives no speech events or no sound
+  let t = 0; const plan = [];
+  for(const [text,,mood] of list){ plan.push([t,mood]); t += Math.max(1.8, text.length/11); }
+  const total = t;
+  const runPlan = ()=>{ for(const [at,mood] of plan) timers.push(setTimeout(()=>showMood(token,mood), at*1000)); };
+  runPlan();
+  if(!hasTTS){ timers.push(setTimeout(finish, total*1000)); return; }
+  const guard = ()=>{
+    if(token!==speakToken) return;
+    try{ if(speechSynthesis.speaking || speechSynthesis.pending){ timers.push(setTimeout(guard, 800)); return; } }catch(e){}
+    finish();
+  };
+  timers.push(setTimeout(guard, (total+1)*1000));
+  timers.push(setTimeout(()=>{ if(token===speakToken && !everSpoke) setHint(NO_VOICE, true); }, 3500));
+  let left = list.length, synced = false;
+  try{
+    for(const [text,lang,mood] of list){
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = .92; u.pitch = 1.12;
+      const v = pickVoice(lang); if(v) u.voice = v;
+      u.onstart = ()=>{
+        everSpoke = true; if(hint.textContent===NO_VOICE) setHint("");
+        if(token!==speakToken) return;
+        if(!synced){ synced = true; clearTimers(); timers.push(setTimeout(guard, (total+1)*1000)); }
+        showMood(token, mood);
+      };
+      // Only trust end events once real audio has started; otherwise the expression timeline keeps running
+      u.onend = u.onerror = ()=>{ if(token===speakToken && synced && --left<=0) finish(); };
+      speechSynthesis.speak(u);
+    }
+    setTimeout(()=>{ try{ speechSynthesis.resume(); }catch(e){} }, 50);
+  }catch(e){}
+}
+function stopSpeaking(){ speakToken++; clearTimers(); try{ speechSynthesis.cancel(); }catch(e){} }
+function speakBtn(text){
+  if(!("speechSynthesis" in window)) return null;
+  const b = el("button","speak","🔊 Suno"); b.type="button";
+  b.onclick = () => { unlockSpeech(); const was=voiceOn; voiceOn=true; speakSeq([[text,"en-IN"]]); voiceOn=was; };
+  return b;
+}
+
+/* ---------- Chat rendering ---------- */
+function addMe(text){ const m = el("div","msg me"); m.append(el("div","bubble",text)); chat.append(m); scroll(); }
+function addAi(data, speakParts){
+  const m = el("div","msg ai"); const img = el("img"); img.src="teacher.jpg"; img.alt=""; m.append(img);
+  const col = el("div","col"); m.append(col);
+  if(data.correction && data.correction.corrected){
+    const f = el("div","fix");
+    f.append(el("span","lbl","Galti sudhaar — sahi tarika"));
+    if(data.correction.original) f.append(el("span","wrong",data.correction.original));
+    const r = el("div","row"); r.append(el("span","right",data.correction.corrected));
+    const sb = speakBtn(data.correction.corrected); if(sb) r.append(sb);
+    f.append(r);
+    if(data.correction.explain) f.append(el("span",null,data.correction.explain));
+    col.append(f);
+  } else if(data.praise){
+    col.append(el("div","good","✓ "+data.praise));
+  }
+  if(data.reply){
+    col.append(el("div","bubble",data.reply));
+    const sb = speakBtn(data.reply); if(sb){ const r=el("div","row"); r.append(sb); col.append(r); }
+  }
+  if(!speakParts){
+    const c = data.correction && data.correction.corrected ? data.correction : null;
+    speakParts = c ? [["Thoda sa sudhaar. Sahi tarika hai:","hi-IN","explain"],[c.corrected,"en-IN","explain"],[c.explain,"hi-IN","explain"],[data.reply,"en-IN","talk"]]
+                   : [[data.praise,"hi-IN","praise"],[data.reply,"en-IN","talk"]];
+  }
+  const again = el("button","speak","🔊 Riya Ma'am ko dobara suno"); again.type="button";
+  again.onclick = ()=>{ unlockSpeech(); const was=voiceOn; voiceOn=true; speakSeq(speakParts); voiceOn=was; };
+  col.append(again);
+  chat.append(m); scroll();
+  speakSeq(speakParts);
+}
+function scroll(){ requestAnimationFrame(()=>window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})); }
+
+function startTopic(t, greet){
+  topic = t; turns = [];
+  if(ctl) ctl.abort();
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", c.dataset.id===t.id));
+  if(!started) return;
+  chat.replaceChildren();
+  turns.push({role:"assistant",content:JSON.stringify({correction:null,praise:"",reply:t.opener})});
+  const hello = greet ? "Namaste! Main Riya hoon, aapki English teacher. Chaliye English mein baat karte hain. Galti ho to ghabrana mat, main samjhaungi." : "Chaliye, naya topic: "+t.label+".";
+  addAi({praise:"", reply:t.opener}, [[hello,"hi-IN"],[t.opener,"en-IN"]]);
+  setHint("Riya Ma'am ke sawaal ka jawab English mein do.");
+}
+
+function begin(){
+  unlockSpeech();
+  for(const [k,v] of Object.entries(clips)){ try{ const p=v.play(); if(p) p.then(()=>{ if(curClip!==k) v.pause(); }).catch(()=>{}); }catch(e){} }
+  if(started) return;
+  started = true;
+  $("welcome").hidden = true;
+  teacher.hidden = false; chat.hidden = false; $("composer").hidden = false;
+  startTopic(topic, true);
+}
+
+TOPICS.forEach(t=>{
+  const c = el("button","chip",t.label); c.type="button"; c.dataset.id=t.id;
+  c.setAttribute("aria-pressed", t.id===topic.id);
+  c.onclick = ()=>startTopic(t, false);
+  $("topics").append(c);
+});
+
+function setHint(t, err){ hint.textContent=t; hint.classList.toggle("err",!!err); }
+
+const ERR = {
+  not_granted:"Riya Ma'am ko permission nahi mili. Page ke Permissions menu se allow karo.",
+  sampling_disabled:"Is account pe AI abhi available nahi hai.",
+  rate_limited:"Thoda ruk jao, bahut jaldi messages gaye. Ek minute baad try karo.",
+  session_expired:"Dobara sign in karo, phir try karo.",
+  invalid_json:"Jawab theek se nahi aaya. Dobara bhejo.",
+};
+let blocked = false;
+
+/* ---------- AI connection ----------
+   Inside Claude: uses Claude automatically.
+   On GitHub Pages / your own site: put your server URL here. The server gets
+   POST {messages:[{role,content}...]} and must reply with JSON
+   {"correction":{...}|null,"praise":"...","reply":"..."}. Never put an API key in this file. */
+const AI_ENDPOINT = "/.netlify/functions/riya";
+const NO_AI = "Mic chal raha hai, par Riya Ma'am ka AI abhi juda nahi hai. Ise jodne ke liye README dekho (AI_ENDPOINT).";
+async function askAI(convo, signal){
+  if(sample) return sample.json(convo,{modelTier:"quick",cache:false,signal});
+  const r = await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:convo}),signal});
+  if(!r.ok) throw {code:"upstream_error"};
+  return r.json();
+}
+
+async function send(){
+  const text = input.value.trim();
+  unlockSpeech();
+  if(!text || busy || blocked) return;
+  if(!sample && !AI_ENDPOINT){ setHint(NO_AI, true); return; }
+  begin();
+  stopSpeaking();
+  input.value=""; autosize();
+  addMe(text); sent++; $("sSent").textContent=sent;
+  turns.push({role:"user",content:text});
+  const wait = el("div","msg ai"); const wi=el("img"); wi.src="teacher.jpg"; wi.alt=""; wait.append(wi, el("div","bubble thinking","Soch rahi hoon…")); chat.append(wait); scroll();
+  busy = true; sendBtn.disabled = true; setState("thinking");
+  ctl = new AbortController();
+  const recent = turns.slice(-16);
+  const convo = [{role:"user",content:rules()}];
+  if(recent[0].role==="assistant") convo.push({role:"user",content:"(Start the role-play.)"});
+  convo.push(...recent);
+  try{
+    const data = await askAI(convo, ctl.signal);
+    wait.remove(); busy = false;
+    const d = {correction:data&&data.correction||null, praise:String(data&&data.praise||""), reply:String(data&&data.reply||"")};
+    if(d.correction){ d.correction={original:String(d.correction.original||""),corrected:String(d.correction.corrected||""),explain:String(d.correction.explain||"")}; if(d.correction.corrected){fixes++; $("sFix").textContent=fixes;} }
+    addAi(d);
+    turns.push({role:"assistant",content:JSON.stringify(d)});
+    setHint(d.correction ? "Sahi wala sentence ek baar zor se bolo, phir aage jawab do." : "Shabaash! Mic dabao aur aage bolo.");
+  }catch(e){
+    wait.remove(); busy = false; setState("idle");
+    turns.pop();
+    if(e && e.code!=="cancelled" && e.name!=="AbortError") setHint(ERR[e&&e.code] || "Connection mein dikkat aayi. Dobara bhejo.", true);
+    if(e && (e.code==="not_granted"||e.code==="sampling_disabled")) blocked = true;
+  }finally{
+    busy = false; sendBtn.disabled = blocked;
+  }
+}
+
+function autosize(){ input.style.height="auto"; input.style.height=Math.min(input.scrollHeight,140)+"px"; }
+input.addEventListener("input",autosize);
+input.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send(); }});
+sendBtn.onclick = send;
+
+paintVoice();
+$("voice").onclick = ()=>{ voiceOn=!voiceOn; paintVoice(); try{ localStorage.setItem("bolo-voice", voiceOn?"on":"off"); }catch(e){} if(!voiceOn){ stopSpeaking(); if(!busy) setState("idle"); } };
+
+function micFallback(){ $("tip").hidden=false; input.focus(); }
+/* Browser mic (Chrome/Edge) — used on GitHub Pages and anywhere Claude's dictation isn't available */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recOn = false, srBlocked = false;
+function browserListen(){
+  if(!SR || srBlocked) return false;
+  if(recOn){ try{ rec.stop(); }catch(e){} return true; }
+  stopSpeaking();
+  let finalText = "";
+  try{
+    rec = new SR(); rec.lang = "en-IN"; rec.interimResults = true; rec.continuous = false;
+  }catch(e){ return false; }
+  rec.onstart = ()=>{ recOn = true; micBtn.classList.add("on"); setState("listening"); setHint("Bolo… English mein. Ruk jaoge to apne aap bhej dunga."); };
+  rec.onresult = e=>{
+    let interim = "";
+    for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    if(interim) setHint("Aap bol rahe ho: "+interim);
+    input.value = finalText.trim(); autosize();
+  };
+  rec.onerror = e=>{
+    if(e.error==="not-allowed" || e.error==="service-not-allowed"){ srBlocked = true; micFallback(); }
+    else if(e.error==="no-speech") setHint("Kuch sunai nahi diya. Mic dabake dobara bolo.");
+    else if(e.error==="network") setHint("Mic ke liye internet chahiye. Connection check karo.", true);
+  };
+  rec.onend = ()=>{
+    recOn = false; micBtn.classList.remove("on");
+    if(teacher.dataset.state==="listening") setState("idle");
+    if(input.value.trim()) send();
+  };
+  try{ rec.start(); }catch(e){ return false; }
+  return true;
+}
+function listen(){
+  unlockSpeech();
+  if(!dict){ if(browserListen()) return; micFallback(); return; }
+  if(dict.active()){ dict.stop().catch(()=>{}); return; }
+  stopSpeaking();
+  dict.start({language:"en"}).catch(e=>{
+    if(e.code==="not_granted"||e.code==="unavailable"){ dict=null; micFallback(); }
+    else if(e.code==="rate_limited") setHint("Mic busy hai, thodi der baad try karo.", true);
+  });
+}
+micBtn.onclick = listen;
+$("startBtn").onclick = begin;
+
+(async()=>{
+  const c = window.claude;
+  if(!c || !c.use){ if(!AI_ENDPOINT) setHint(NO_AI, true); return; }
+  c.use("sample").then(s=>{ sample=s; if(!s && !AI_ENDPOINT) setHint(NO_AI, true); });
+  const d = await c.use("dictation");
+  if(!d) return;
+  dict = d;
+  d.onFinal(({text})=>{ input.value = (input.value ? input.value + text : text.trimStart()); autosize(); });
+  d.onPartial(({text})=>{ if(text) setHint("Aap bol rahe ho: "+text); });
+  d.onState(({state,reason})=>{
+    micBtn.classList.toggle("on", state!=="idle");
+    micBtn.setAttribute("aria-label", state==="idle" ? "Bolo" : "Ruko, bhej do");
+    if(state==="listening"){ setState("listening"); setHint("Bolo… khatam hone pe mic dobara dabao."); }
+    if(state==="idle"){
+      if(teacher.dataset.state==="listening") setState("idle");
+      if(reason==="not_granted"||reason==="unavailable"){ dict=null; micFallback(); }
+      else if((reason==="stopped"||reason==="viewer_stopped") && input.value.trim()) send();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
